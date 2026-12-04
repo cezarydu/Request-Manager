@@ -1,0 +1,25 @@
+spring:
+  application:
+    name: RequestManagement
+  datasource:
+    url: jdbc:h2:mem:requestsdb;DB_CLOSE_DELAY=-1
+    username: sa
+    password:
+    jpa:
+      open-in-view: false
+      hibernate:
+        ddl-auto: none        # schematem zarządza Flyway (V1__init.sql)
+    data:
+      web:
+        pageable:
+          default-page-size: 10
+          max-page-size: 100
+    mvc:
+      problemdetails:
+        enabled: true
+
+app:
+  jwt:
+    secret: "tK/Qn2H4U1wVFSg2vSop+AHRTcE6QPmMeNSSMr/if6mAs42kSx2jC2Oa30/cv4gMxG7fluIp/ySEx1jvaCIS8Q=="
+    expiration: 1h
+    issuer: request-app
