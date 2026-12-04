@@ -10,8 +10,8 @@ CREATE TABLE request (
                          body           VARCHAR(10000) NOT NULL,
                          state          VARCHAR(20)    NOT NULL,
                          reason         VARCHAR(1000),
-                         publication_id VARCHAR(36)    UNIQUE,   -- wiele NULLi dozwolone
-                         version        BIGINT         NOT NULL, -- optimistic locking
+                         publication_id VARCHAR(36)    UNIQUE,
+                         version        BIGINT         NOT NULL,
                          created_by     VARCHAR(50),
                          created_at     TIMESTAMP WITH TIME ZONE NOT NULL,
                          updated_at     TIMESTAMP WITH TIME ZONE NOT NULL,

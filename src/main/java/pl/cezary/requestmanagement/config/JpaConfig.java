@@ -13,7 +13,6 @@ import java.util.Optional;
 @EnableJpaAuditing
 public class JpaConfig {
 
-    /** Nazwa zalogowanego użytkownika (claim "sub" z JWT) - dla @CreatedBy i audit logu. */
     @Bean
     AuditorAware<String> auditorAware() {
         return () -> Optional.ofNullable(SecurityContextHolder.getContext().getAuthentication())

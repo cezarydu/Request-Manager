@@ -9,7 +9,6 @@ final class RequestSpecifications {
     private RequestSpecifications() {
     }
 
-    /** name zawiera fragment, bez rozróżniania wielkości liter; null/blank = brak filtra. */
     static Specification<Request> nameContains(String name) {
         if (name == null || name.isBlank()) {
             return Specification.unrestricted();

@@ -1,5 +1,7 @@
 package pl.cezary.requestmanagement.auth;
 
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import pl.cezary.requestmanagement.auth.dto.LoginDto;
 import pl.cezary.requestmanagement.auth.dto.RegisterDto;
 import pl.cezary.requestmanagement.auth.dto.TokenResponse;
@@ -27,4 +29,11 @@ public class AuthController {
     public TokenResponse login(@Valid @RequestBody LoginDto dto) {
         return authService.login(dto);
     }
+
+    @PostMapping("/logout")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void logout(@AuthenticationPrincipal Jwt jwt) {
+        authService.logout(jwt);
+    }
+
 }

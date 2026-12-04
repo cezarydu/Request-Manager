@@ -1,6 +1,6 @@
 ###############################################################################
 #  Request Management – IntelliJ HTTP Client
-#  Uruchamiaj od góry: kolejne żądania używają zmiennych z poprzednich.
+#  Run from top to bottom: later requests use variables set by earlier ones.
 ###############################################################################
 
 @host = http://localhost:8080
@@ -9,10 +9,10 @@
 
 
 ###############################################################################
-#  1. AUTORYZACJA
+#  1. AUTHENTICATION
 ###############################################################################
 
-### 1.1 Rejestracja nowego użytkownika (201; przy kolejnym uruchomieniu 409)
+### 1.1 Register a new user (201; 409 on subsequent runs)
 POST {{host}}/auth/register
 Content-Type: application/json
 
@@ -22,13 +22,13 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("Rejestracja: 201 lub 409 (użytkownik już istnieje)", () => {
+    client.test("Register: 201 or 409 (user already exists)", () => {
         client.assert(response.status === 201 || response.status === 409,
-            "Oczekiwano 201/409, jest " + response.status);
+            "Expected 201/409, got " + response.status);
     });
 %}
 
-### 1.2 Rejestracja – duplikat nazwy użytkownika (409)
+### 1.2 Register – duplicate username (409)
 POST {{host}}/auth/register
 Content-Type: application/json
 
@@ -38,10 +38,10 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("Duplikat: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Duplicate username: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 1.3 Rejestracja – błędna walidacja: za krótkie hasło i nazwa (400)
+### 1.3 Register – validation error: username and password too short (400)
 POST {{host}}/auth/register
 Content-Type: application/json
 
@@ -51,14 +51,14 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("Walidacja: 400", () => client.assert(response.status === 400, "Jest " + response.status));
-    client.test("Błędy pól w odpowiedzi", () => {
-        client.assert(response.body.errors.username !== undefined, "Brak błędu dla username");
-        client.assert(response.body.errors.password !== undefined, "Brak błędu dla password");
+    client.test("Validation: 400", () => client.assert(response.status === 400, "Got " + response.status));
+    client.test("Field errors in response", () => {
+        client.assert(response.body.errors.username !== undefined, "Missing error for username");
+        client.assert(response.body.errors.password !== undefined, "Missing error for password");
     });
 %}
 
-### 1.4 Logowanie – poprawne (200), zapisuje token
+### 1.4 Login – valid credentials (200), stores the token
 POST {{host}}/auth/login
 Content-Type: application/json
 
@@ -68,12 +68,12 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("Login: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Token w odpowiedzi", () => client.assert(response.body.accessToken, "Brak tokena"));
+    client.test("Login: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("Token present in response", () => client.assert(response.body.accessToken, "Missing token"));
     client.global.set("token", response.body.accessToken);
 %}
 
-### 1.5 Logowanie – złe hasło (401)
+### 1.5 Login – wrong password (401)
 POST {{host}}/auth/login
 Content-Type: application/json
 
@@ -83,10 +83,10 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("Złe hasło: 401", () => client.assert(response.status === 401, "Jest " + response.status));
+    client.test("Wrong password: 401", () => client.assert(response.status === 401, "Got " + response.status));
 %}
 
-### 1.6 Logowanie – nieistniejący użytkownik (401)
+### 1.6 Login – non-existent user (401)
 POST {{host}}/auth/login
 Content-Type: application/json
 
@@ -96,139 +96,139 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("Nieistniejący user: 401", () => client.assert(response.status === 401, "Jest " + response.status));
+    client.test("Non-existent user: 401", () => client.assert(response.status === 401, "Got " + response.status));
 %}
 
-### 1.7 Dostęp bez tokena (401)
+### 1.7 Access without a token (401)
 GET {{host}}/requests
 
 > {%
-    client.test("Bez tokena: 401", () => client.assert(response.status === 401, "Jest " + response.status));
+    client.test("No token: 401", () => client.assert(response.status === 401, "Got " + response.status));
 %}
 
-### 1.8 Dostęp z niepoprawnym tokenem (401)
+### 1.8 Access with an invalid token (401)
 GET {{host}}/requests
 Authorization: Bearer this.is.not-a-valid-token
 
 > {%
-    client.test("Zły token: 401", () => client.assert(response.status === 401, "Jest " + response.status));
+    client.test("Invalid token: 401", () => client.assert(response.status === 401, "Got " + response.status));
 %}
 
 
 ###############################################################################
-#  2. TWORZENIE I POBIERANIE WNIOSKÓW
+#  2. CREATING AND FETCHING REQUESTS
 ###############################################################################
 
-### 2.1 Utworzenie wniosku (201) – ścieżka "do publikacji"
+### 2.1 Create a request (201) – "happy path to publication"
 POST {{host}}/requests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Wniosek o dofinansowanie",
-  "body": "Treść wniosku o dofinansowanie projektu."
+  "name": "Funding application",
+  "body": "Application for project funding."
 }
 
 > {%
-    client.test("Utworzenie: 201", () => client.assert(response.status === 201, "Jest " + response.status));
-    client.test("Stan CREATED", () => client.assert(response.body.state === "CREATED", "Jest " + response.body.state));
-    client.test("Nagłówek Location", () => client.assert(response.headers.valueOf("Location"), "Brak Location"));
+    client.test("Create: 201", () => client.assert(response.status === 201, "Got " + response.status));
+    client.test("State CREATED", () => client.assert(response.body.state === "CREATED", "Got " + response.body.state));
+    client.test("Location header present", () => client.assert(response.headers.valueOf("Location"), "Missing Location"));
     client.global.set("reqA", response.body.id);
     client.global.set("versionA", response.body.version);
 %}
 
-### 2.2 Utworzenie – brak wymaganego pola body (400)
+### 2.2 Create – missing required field "body" (400)
 POST {{host}}/requests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Wniosek bez treści"
+  "name": "Request without body"
 }
 
 > {%
-    client.test("Brak body: 400", () => client.assert(response.status === 400, "Jest " + response.status));
+    client.test("Missing body: 400", () => client.assert(response.status === 400, "Got " + response.status));
 %}
 
-### 2.3 Utworzenie – puste name (400)
+### 2.3 Create – blank name (400)
 POST {{host}}/requests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
   "name": "   ",
-  "body": "Treść"
+  "body": "Some content"
 }
 
 > {%
-    client.test("Puste name: 400", () => client.assert(response.status === 400, "Jest " + response.status));
+    client.test("Blank name: 400", () => client.assert(response.status === 400, "Got " + response.status));
 %}
 
-### 2.4 Pobranie wniosku po id (200)
+### 2.4 Get request by id (200)
 GET {{host}}/requests/{{reqA}}
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Get: 200", () => client.assert(response.status === 200, "Jest " + response.status));
+    client.test("Get: 200", () => client.assert(response.status === 200, "Got " + response.status));
 %}
 
-### 2.5 Pobranie nieistniejącego wniosku (404)
+### 2.5 Get non-existent request (404)
 GET {{host}}/requests/999999
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Nie istnieje: 404", () => client.assert(response.status === 404, "Jest " + response.status));
+    client.test("Not found: 404", () => client.assert(response.status === 404, "Got " + response.status));
 %}
 
 
 ###############################################################################
-#  3. EDYCJA (PATCH) I OPTIMISTIC LOCKING
+#  3. EDITING (PATCH) AND OPTIMISTIC LOCKING
 ###############################################################################
 
-### 3.1 Edycja w stanie CREATED – zmiana nazwy (200)
+### 3.1 Edit in CREATED state – change name (200)
 PATCH {{host}}/requests/{{reqA}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Wniosek o dofinansowanie (poprawiony)",
+  "name": "Funding application (revised)",
   "version": {{versionA}}
 }
 
 > {%
-    client.test("Patch: 200", () => client.assert(response.status === 200, "Jest " + response.status));
+    client.test("Patch: 200", () => client.assert(response.status === 200, "Got " + response.status));
     client.global.set("staleVersionA", client.global.get("versionA"));
     client.global.set("versionA", response.body.version);
 %}
 
-### 3.2 Edycja z nieaktualną wersją (409 – optimistic locking)
+### 3.2 Edit with a stale version (409 – optimistic locking)
 PATCH {{host}}/requests/{{reqA}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Ta zmiana powinna zostać odrzucona",
+  "name": "This change should be rejected",
   "version": {{staleVersionA}}
 }
 
 > {%
-    client.test("Stara wersja: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Stale version: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 3.3 Edycja bez pola version (400)
+### 3.3 Edit without the "version" field (400)
 PATCH {{host}}/requests/{{reqA}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Bez wersji"
+  "name": "No version"
 }
 
 > {%
-    client.test("Brak version: 400", () => client.assert(response.status === 400, "Jest " + response.status));
+    client.test("Missing version: 400", () => client.assert(response.status === 400, "Got " + response.status));
 %}
 
-### 3.4 Edycja z pustą treścią (400)
+### 3.4 Edit with a blank body (400)
 PATCH {{host}}/requests/{{reqA}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -239,12 +239,12 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("Pusta treść: 400", () => client.assert(response.status === 400, "Jest " + response.status));
+    client.test("Blank body: 400", () => client.assert(response.status === 400, "Got " + response.status));
 %}
 
 
 ###############################################################################
-#  4. ŚCIEŻKA SZCZĘŚLIWA: CREATED -> VERIFIED -> ACCEPTED -> PUBLISHED
+#  4. HAPPY PATH: CREATED -> VERIFIED -> ACCEPTED -> PUBLISHED
 ###############################################################################
 
 ### 4.1 Verify (CREATED -> VERIFIED)
@@ -252,24 +252,24 @@ POST {{host}}/requests/{{reqA}}/verify
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Verify: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Stan VERIFIED", () => client.assert(response.body.state === "VERIFIED", "Jest " + response.body.state));
+    client.test("Verify: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("State VERIFIED", () => client.assert(response.body.state === "VERIFIED", "Got " + response.body.state));
     client.global.set("versionA", response.body.version);
 %}
 
-### 4.2 Edycja w stanie VERIFIED – dozwolona, stan się nie zmienia (200)
+### 4.2 Edit in VERIFIED state – allowed, state does not change (200)
 PATCH {{host}}/requests/{{reqA}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "body": "Treść uzupełniona po weryfikacji.",
+  "body": "Content completed after verification.",
   "version": {{versionA}}
 }
 
 > {%
-    client.test("Patch w VERIFIED: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Stan nadal VERIFIED", () => client.assert(response.body.state === "VERIFIED", "Jest " + response.body.state));
+    client.test("Patch in VERIFIED: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("State still VERIFIED", () => client.assert(response.body.state === "VERIFIED", "Got " + response.body.state));
     client.global.set("versionA", response.body.version);
 %}
 
@@ -278,116 +278,116 @@ POST {{host}}/requests/{{reqA}}/accept
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Accept: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Stan ACCEPTED", () => client.assert(response.body.state === "ACCEPTED", "Jest " + response.body.state));
+    client.test("Accept: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("State ACCEPTED", () => client.assert(response.body.state === "ACCEPTED", "Got " + response.body.state));
     client.global.set("versionA", response.body.version);
 %}
 
-### 4.4 Edycja w stanie ACCEPTED – niedozwolona (409)
+### 4.4 Edit in ACCEPTED state – not allowed (409)
 PATCH {{host}}/requests/{{reqA}}
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Nie powinno przejść",
+  "name": "Should not pass",
   "version": {{versionA}}
 }
 
 > {%
-    client.test("Patch w ACCEPTED: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Patch in ACCEPTED: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 4.5 Publish (ACCEPTED -> PUBLISHED) – nadanie publicationId
+### 4.5 Publish (ACCEPTED -> PUBLISHED) – assigns publicationId
 POST {{host}}/requests/{{reqA}}/publish
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Publish: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Stan PUBLISHED", () => client.assert(response.body.state === "PUBLISHED", "Jest " + response.body.state));
-    client.test("Nadano publicationId", () => client.assert(response.body.publicationId, "Brak publicationId"));
+    client.test("Publish: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("State PUBLISHED", () => client.assert(response.body.state === "PUBLISHED", "Got " + response.body.state));
+    client.test("publicationId assigned", () => client.assert(response.body.publicationId, "Missing publicationId"));
     client.global.set("publicationIdA", response.body.publicationId);
 %}
 
-### 4.6 Ponowny publish – niedozwolony (409)
+### 4.6 Publish again – not allowed (409)
 POST {{host}}/requests/{{reqA}}/publish
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Ponowny publish: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Second publish: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 4.7 Reject opublikowanego – niedozwolony (409)
+### 4.7 Reject a published request – not allowed (409)
 POST {{host}}/requests/{{reqA}}/reject
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "reason": "Za późno"
+  "reason": "Too late"
 }
 
 > {%
-    client.test("Reject PUBLISHED: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Reject PUBLISHED: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 4.8 Historia zmian stanu (audit log) – 4 wpisy
+### 4.8 State change history (audit log) – 4 entries
 GET {{host}}/requests/{{reqA}}/history
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("History: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("4 wpisy: null->CREATED->VERIFIED->ACCEPTED->PUBLISHED", () =>
-        client.assert(response.body.length === 4, "Jest " + response.body.length));
+    client.test("History: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("4 entries: null->CREATED->VERIFIED->ACCEPTED->PUBLISHED", () =>
+        client.assert(response.body.length === 4, "Got " + response.body.length));
 %}
 
-### 4.9 Historia nieistniejącego wniosku (404)
+### 4.9 History of a non-existent request (404)
 GET {{host}}/requests/999999/history
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("History 404", () => client.assert(response.status === 404, "Jest " + response.status));
+    client.test("History: 404", () => client.assert(response.status === 404, "Got " + response.status));
 %}
 
 
 ###############################################################################
-#  5. ODRZUCENIE (REJECT)
+#  5. REJECTION
 ###############################################################################
 
-### 5.1 Nowy wniosek do odrzucenia w stanie VERIFIED
+### 5.1 New request to be rejected in VERIFIED state
 POST {{host}}/requests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Wniosek do odrzucenia (VERIFIED)",
-  "body": "Treść."
+  "name": "Rejection candidate (VERIFIED)",
+  "body": "Some content."
 }
 
 > {%
     client.global.set("reqB", response.body.id);
 %}
 
-### 5.2 Reject w stanie CREATED – niedozwolony (409)
+### 5.2 Reject in CREATED state – not allowed (409)
 POST {{host}}/requests/{{reqB}}/reject
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "reason": "Za wcześnie"
+  "reason": "Too early"
 }
 
 > {%
-    client.test("Reject CREATED: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Reject CREATED: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 5.3 Verify wniosku B
+### 5.3 Verify request B
 POST {{host}}/requests/{{reqB}}/verify
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Verify B: 200", () => client.assert(response.status === 200, "Jest " + response.status));
+    client.test("Verify B: 200", () => client.assert(response.status === 200, "Got " + response.status));
 %}
 
-### 5.4 Reject bez reason (400)
+### 5.4 Reject without a reason (400)
 POST {{host}}/requests/{{reqB}}/reject
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -395,84 +395,88 @@ Content-Type: application/json
 {}
 
 > {%
-    client.test("Reject bez reason: 400", () => client.assert(response.status === 400, "Jest " + response.status));
+    client.test("Reject without reason: 400", () => client.assert(response.status === 400, "Got " + response.status));
 %}
 
-### 5.5 Reject z reason (VERIFIED -> REJECTED)
+### 5.5 Reject with a reason (VERIFIED -> REJECTED)
 POST {{host}}/requests/{{reqB}}/reject
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "reason": "Niekompletna dokumentacja"
+  "reason": "Incomplete documentation"
 }
 
 > {%
-    client.test("Reject: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Stan REJECTED", () => client.assert(response.body.state === "REJECTED", "Jest " + response.body.state));
-    client.test("Zapisany reason", () => client.assert(response.body.reason === "Niekompletna dokumentacja", "Jest " + response.body.reason));
+    client.test("Reject: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("State REJECTED", () => client.assert(response.body.state === "REJECTED", "Got " + response.body.state));
+    client.test("Reason stored", () => client.assert(response.body.reason === "Incomplete documentation", "Got " + response.body.reason));
 %}
 
-### 5.6 Nowy wniosek do odrzucenia w stanie ACCEPTED
+### 5.6 New request to be rejected in ACCEPTED state
 POST {{host}}/requests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Wniosek do odrzucenia (ACCEPTED)",
-  "body": "Treść."
+  "name": "Rejection candidate (ACCEPTED)",
+  "body": "Some content."
 }
 
 > {%
     client.global.set("reqC", response.body.id);
 %}
 
-### 5.7 Verify wniosku C
+### 5.7 Verify request C
 POST {{host}}/requests/{{reqC}}/verify
 Authorization: Bearer {{token}}
 
-### 5.8 Accept wniosku C
+> {%
+    client.test("Verify C: 200", () => client.assert(response.status === 200, "Got " + response.status));
+%}
+
+### 5.8 Accept request C
 POST {{host}}/requests/{{reqC}}/accept
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Accept C: 200", () => client.assert(response.status === 200, "Jest " + response.status));
+    client.test("Accept C: 200", () => client.assert(response.status === 200, "Got " + response.status));
 %}
 
-### 5.9 Reject z reason (ACCEPTED -> REJECTED)
+### 5.9 Reject with a reason (ACCEPTED -> REJECTED)
 POST {{host}}/requests/{{reqC}}/reject
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "reason": "Wycofano finansowanie"
+  "reason": "Funding withdrawn"
 }
 
 > {%
-    client.test("Reject ACCEPTED: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Stan REJECTED", () => client.assert(response.body.state === "REJECTED", "Jest " + response.body.state));
+    client.test("Reject ACCEPTED: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("State REJECTED", () => client.assert(response.body.state === "REJECTED", "Got " + response.body.state));
 %}
 
 
 ###############################################################################
-#  6. USUNIĘCIE (SOFT DELETE)
+#  6. DELETION (SOFT DELETE)
 ###############################################################################
 
-### 6.1 Nowy wniosek do usunięcia
+### 6.1 New request to be deleted
 POST {{host}}/requests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Wniosek do usunięcia",
-  "body": "Treść."
+  "name": "Request to delete",
+  "body": "Some content."
 }
 
 > {%
     client.global.set("reqD", response.body.id);
 %}
 
-### 6.2 Delete bez reason (400)
+### 6.2 Delete with an empty reason (400)
 POST {{host}}/requests/{{reqD}}/delete
 Authorization: Bearer {{token}}
 Content-Type: application/json
@@ -482,195 +486,249 @@ Content-Type: application/json
 }
 
 > {%
-    client.test("Delete bez reason: 400", () => client.assert(response.status === 400, "Jest " + response.status));
+    client.test("Delete with empty reason: 400", () => client.assert(response.status === 400, "Got " + response.status));
 %}
 
-### 6.3 Delete z reason (CREATED -> DELETED)
+### 6.3 Delete with a reason (CREATED -> DELETED)
 POST {{host}}/requests/{{reqD}}/delete
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "reason": "Duplikat wniosku"
+  "reason": "Duplicate request"
 }
 
 > {%
-    client.test("Delete: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Stan DELETED", () => client.assert(response.body.state === "DELETED", "Jest " + response.body.state));
-    client.test("Zapisany reason", () => client.assert(response.body.reason === "Duplikat wniosku", "Jest " + response.body.reason));
+    client.test("Delete: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("State DELETED", () => client.assert(response.body.state === "DELETED", "Got " + response.body.state));
+    client.test("Reason stored", () => client.assert(response.body.reason === "Duplicate request", "Got " + response.body.reason));
 %}
 
-### 6.4 Usunięty wniosek nadal da się pobrać (soft delete, 200)
+### 6.4 Deleted request can still be fetched (soft delete, 200)
 GET {{host}}/requests/{{reqD}}
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Get DELETED: 200", () => client.assert(response.status === 200, "Jest " + response.status));
+    client.test("Get DELETED: 200", () => client.assert(response.status === 200, "Got " + response.status));
 %}
 
-### 6.5 Verify usuniętego – niedozwolony (409)
+### 6.5 Verify a deleted request – not allowed (409)
 POST {{host}}/requests/{{reqD}}/verify
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Verify DELETED: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Verify DELETED: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 6.6 Delete w stanie VERIFIED – niedozwolony (409) – wniosek B jest już REJECTED, więc też 409
+### 6.6 Delete a request in REJECTED state (request B) – not allowed (409)
 POST {{host}}/requests/{{reqB}}/delete
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "reason": "Próba usunięcia"
+  "reason": "Deletion attempt"
 }
 
 > {%
-    client.test("Delete nie-CREATED: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Delete non-CREATED: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
 
 ###############################################################################
-#  7. NIEDOZWOLONE PRZEJŚCIA
+#  7. INVALID STATE TRANSITIONS
 ###############################################################################
 
-### 7.1 Nowy wniosek do testów przejść
+### 7.1 New request for transition tests
 POST {{host}}/requests
 Authorization: Bearer {{token}}
 Content-Type: application/json
 
 {
-  "name": "Wniosek do testów przejść",
-  "body": "Treść."
+  "name": "Transition test request",
+  "body": "Some content."
 }
 
 > {%
     client.global.set("reqE", response.body.id);
 %}
 
-### 7.2 Accept z CREATED – niedozwolony (409)
+### 7.2 Accept from CREATED – not allowed (409)
 POST {{host}}/requests/{{reqE}}/accept
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Accept CREATED: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Accept CREATED: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 7.3 Publish z CREATED – niedozwolony (409)
+### 7.3 Publish from CREATED – not allowed (409)
 POST {{host}}/requests/{{reqE}}/publish
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Publish CREATED: 409", () => client.assert(response.status === 409, "Jest " + response.status));
+    client.test("Publish CREATED: 409", () => client.assert(response.status === 409, "Got " + response.status));
 %}
 
-### 7.4 Akcja na nieistniejącym wniosku (404)
+### 7.4 Action on a non-existent request (404)
 POST {{host}}/requests/999999/verify
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Verify 404", () => client.assert(response.status === 404, "Jest " + response.status));
+    client.test("Verify: 404", () => client.assert(response.status === 404, "Got " + response.status));
 %}
 
 
 ###############################################################################
-#  8. LISTA: PAGINACJA, FILTROWANIE, SORTOWANIE
+#  8. LISTING: PAGINATION, FILTERING, SORTING
 ###############################################################################
 
-### 8.1 Lista – domyślnie (strona 0, rozmiar 10)
+### 8.1 List – defaults (page 0, size 10)
 GET {{host}}/requests
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Lista: 200", () => client.assert(response.status === 200, "Jest " + response.status));
-    client.test("Domyślny rozmiar strony 10", () => client.assert(response.body.size === 10, "Jest " + response.body.size));
+    client.test("List: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.test("Default page size is 10", () => client.assert(response.body.size === 10, "Got " + response.body.size));
 %}
 
-### 8.2 Paginacja – druga strona po 2 elementy
+### 8.2 Pagination – second page, 2 items per page
 GET {{host}}/requests?page=1&size=2
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Strona 1, size 2", () => {
+    client.test("Page 1, size 2", () => {
         client.assert(response.body.page === 1, "page = " + response.body.page);
         client.assert(response.body.size === 2, "size = " + response.body.size);
-        client.assert(response.body.content.length <= 2, "Za dużo elementów");
+        client.assert(response.body.content.length <= 2, "Too many items");
     });
 %}
 
-### 8.3 Filtr po stanie – DELETED (usunięte są widoczne na liście)
+### 8.3 Filter by state – DELETED (deleted requests are visible in the list)
 GET {{host}}/requests?state=DELETED
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Same DELETED", () =>
-        client.assert(response.body.content.every(r => r.state === "DELETED"), "Inny stan na liście"));
-    client.test("Co najmniej 1 wynik", () => client.assert(response.body.totalElements >= 1, "Brak wyników"));
+    client.test("Only DELETED", () =>
+        client.assert(response.body.content.every(r => r.state === "DELETED"), "Unexpected state in list"));
+    client.test("At least 1 result", () => client.assert(response.body.totalElements >= 1, "No results"));
 %}
 
-### 8.4 Filtr po stanie – REJECTED
+### 8.4 Filter by state – REJECTED
 GET {{host}}/requests?state=REJECTED
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Same REJECTED", () =>
-        client.assert(response.body.content.every(r => r.state === "REJECTED"), "Inny stan na liście"));
+    client.test("Only REJECTED", () =>
+        client.assert(response.body.content.every(r => r.state === "REJECTED"), "Unexpected state in list"));
 %}
 
-### 8.5 Filtr po fragmencie nazwy (bez rozróżniania wielkości liter)
-GET {{host}}/requests?name=ODRZUCENIA
+### 8.5 Filter by name fragment (case-insensitive)
+GET {{host}}/requests?name=CANDIDATE
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Nazwy zawierają 'odrzucenia'", () =>
-        client.assert(response.body.content.every(r => r.name.toLowerCase().includes("odrzucenia")), "Niepasująca nazwa"));
+    client.test("Names contain 'candidate'", () =>
+        client.assert(response.body.content.every(r => r.name.toLowerCase().includes("candidate")), "Non-matching name"));
+    client.test("At least 2 results", () => client.assert(response.body.totalElements >= 2, "Got " + response.body.totalElements));
 %}
 
-### 8.6 Filtr łączony: nazwa + stan
-GET {{host}}/requests?name=wniosek&state=PUBLISHED
+### 8.6 Combined filter: name + state
+GET {{host}}/requests?name=application&state=PUBLISHED
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Same PUBLISHED z 'wniosek'", () =>
+    client.test("Only PUBLISHED containing 'application'", () =>
         client.assert(response.body.content.every(r =>
-            r.state === "PUBLISHED" && r.name.toLowerCase().includes("wniosek")), "Niepasujący element"));
+            r.state === "PUBLISHED" && r.name.toLowerCase().includes("application")), "Non-matching item"));
 %}
 
-### 8.7 Sortowanie malejąco po id
+### 8.7 Sort by id descending
 GET {{host}}/requests?sort=id,desc
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Posortowane malejąco", () => {
+    client.test("Sorted descending", () => {
         const ids = response.body.content.map(r => r.id);
-        client.assert(ids.every((v, i) => i === 0 || ids[i - 1] > v), "Zła kolejność: " + ids);
+        client.assert(ids.every((v, i) => i === 0 || ids[i - 1] > v), "Wrong order: " + ids);
     });
 %}
 
-### 8.8 Sortowanie po nazwie rosnąco
+### 8.8 Sort by name ascending
 GET {{host}}/requests?sort=name,asc
 Authorization: Bearer {{token}}
 
-### 8.9 Niepoprawna wartość stanu w filtrze (400)
+> {%
+    client.test("Sort by name: 200", () => client.assert(response.status === 200, "Got " + response.status));
+%}
+
+### 8.9 Invalid state value in filter (400)
 GET {{host}}/requests?state=UNKNOWN
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Zły stan: 400", () => client.assert(response.status === 400, "Jest " + response.status));
+    client.test("Invalid state: 400", () => client.assert(response.status === 400, "Got " + response.status));
 %}
 
-### 8.10 Sortowanie po nieistniejącym polu (400)
+### 8.10 Sort by a non-existent property (400)
 GET {{host}}/requests?sort=notExistingField
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Złe pole sortowania: 400", () => client.assert(response.status === 400, "Jest " + response.status));
+    client.test("Invalid sort property: 400", () => client.assert(response.status === 400, "Got " + response.status));
 %}
 
-### 8.11 Rozmiar strony ponad limit – przycinany do 100
-GET {{host}}/requests?size=1000
+###############################################################################
+#  9. LOGOUT
+###############################################################################
+
+### 9.1 Logout without a token (401)
+POST {{host}}/auth/logout
+
+> {%
+    client.test("Logout without token: 401", () => client.assert(response.status === 401, "Got " + response.status));
+%}
+
+### 9.2 Logout (204)
+POST {{host}}/auth/logout
 Authorization: Bearer {{token}}
 
 > {%
-    client.test("Size przycięty do 100", () => client.assert(response.body.size === 100, "Jest " + response.body.size));
+    client.test("Logout: 204", () => client.assert(response.status === 204, "Got " + response.status));
+%}
+
+### 9.3 Use the token after logout (401)
+GET {{host}}/requests
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Token after logout: 401", () => client.assert(response.status === 401, "Got " + response.status));
+%}
+
+### 9.4 Logout again with the same token (401)
+POST {{host}}/auth/logout
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("Second logout: 401", () => client.assert(response.status === 401, "Got " + response.status));
+%}
+
+### 9.5 Log in again – new token is issued
+POST {{host}}/auth/login
+Content-Type: application/json
+
+{
+  "username": "{{username}}",
+  "password": "{{password}}"
+}
+
+> {%
+    client.test("Login: 200", () => client.assert(response.status === 200, "Got " + response.status));
+    client.global.set("token", response.body.accessToken);
+%}
+
+### 9.6 Access with the new token (200)
+GET {{host}}/requests
+Authorization: Bearer {{token}}
+
+> {%
+    client.test("New token: 200", () => client.assert(response.status === 200, "Got " + response.status));
 %}

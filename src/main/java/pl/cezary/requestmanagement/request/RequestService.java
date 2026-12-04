@@ -55,12 +55,10 @@ public class RequestService {
 
     public RequestResponse update(Long id, UpdateRequestDto dto) {
         Request request = findOrThrow(id);
-        // Klient edytował wersję, która w międzyczasie się zmieniła -> 409
         if (!Objects.equals(request.getVersion(), dto.version())) {
             throw new ObjectOptimisticLockingFailureException(Request.class, id);
         }
         request.update(dto.name(), dto.body());
-        // flush -> UPDATE ... WHERE version = ?; w odpowiedzi trafia już nowa wersja
         return RequestResponse.from(requests.saveAndFlush(request));
     }
 

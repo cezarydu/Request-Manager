@@ -6,7 +6,6 @@ import java.util.Set;
 public enum RequestState {
     CREATED, VERIFIED, ACCEPTED, PUBLISHED, REJECTED, DELETED;
 
-    /** Jedyne miejsce definiujące dozwolone przejścia. */
     private Set<RequestState> allowedTargets() {
         return switch (this) {
             case CREATED -> EnumSet.of(VERIFIED, DELETED);

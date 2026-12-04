@@ -1,5 +1,6 @@
 package pl.cezary.requestmanagement.config;
 
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
 import pl.cezary.requestmanagement.auth.AppUserRepository;
 import com.nimbusds.jose.jwk.source.ImmutableSecret;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
@@ -25,6 +26,7 @@ import org.springframework.security.oauth2.jwt.JwtValidators;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import pl.cezary.requestmanagement.auth.RevokedTokenValidator;
 
 import java.util.List;
 
@@ -35,7 +37,8 @@ public class SecurityConfig {
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
-                .csrf(AbstractHttpConfigurer::disable)   // REST + Bearer token, bez cookies
+                .csrf(AbstractHttpConfigurer::disable)
+                .logout(AbstractHttpConfigurer::disable)
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.POST, "/auth/register", "/auth/login").permitAll()
@@ -73,11 +76,13 @@ public class SecurityConfig {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(JwtProperties props) {
+    JwtDecoder jwtDecoder(JwtProperties props, RevokedTokenValidator notRevokedValidator) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withSecretKey(props.secretKey())
                 .macAlgorithm(MacAlgorithm.HS256)
                 .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithIssuer(props.issuer())); // exp + iss
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                JwtValidators.createDefaultWithIssuer(props.issuer()),
+                notRevokedValidator));
         return decoder;
     }
 }

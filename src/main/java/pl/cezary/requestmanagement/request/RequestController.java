@@ -27,7 +27,6 @@ public class RequestController {
         return service.get(id);
     }
 
-    /** GET /requests?name=abc&state=CREATED&page=0&size=10&sort=id,desc */
     @GetMapping
     public PageResponse<RequestResponse> search(
             @RequestParam(required = false) String name,

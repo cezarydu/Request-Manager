@@ -40,6 +40,14 @@ class RequestManagementApiTest {
     }
 
     @Test
+    void logoutRevokesToken() throws Exception {
+        mvc.perform(get("/requests").header(AUTHORIZATION, auth)).andExpect(status().isOk());
+        mvc.perform(post("/auth/logout").header(AUTHORIZATION, auth)).andExpect(status().isNoContent());
+        mvc.perform(get("/requests").header(AUTHORIZATION, auth)).andExpect(status().isUnauthorized());
+        mvc.perform(post("/auth/logout").header(AUTHORIZATION, auth)).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void requiresToken() throws Exception {
         mvc.perform(get("/requests")).andExpect(status().isUnauthorized());
     }

@@ -8,7 +8,7 @@ spring:
     jpa:
       open-in-view: false
       hibernate:
-        ddl-auto: none        # schematem zarządza Flyway (V1__init.sql)
+        ddl-auto: none
     data:
       web:
         pageable:
@@ -17,6 +17,10 @@ spring:
     mvc:
       problemdetails:
         enabled: true
+  web:
+    locale: en
+    locale-resolver: fixed
+
 
 app:
   jwt:

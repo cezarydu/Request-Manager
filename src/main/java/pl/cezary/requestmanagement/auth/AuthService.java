@@ -7,6 +7,7 @@ import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,13 +18,16 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
+    private final RevokedTokenRepository revokedTokens;
 
     public AuthService(AppUserRepository users, PasswordEncoder passwordEncoder,
-                       AuthenticationManager authenticationManager, JwtService jwtService) {
+                       AuthenticationManager authenticationManager, JwtService jwtService,
+                       RevokedTokenRepository revokedTokens) {
         this.users = users;
         this.passwordEncoder = passwordEncoder;
         this.authenticationManager = authenticationManager;
         this.jwtService = jwtService;
+        this.revokedTokens = revokedTokens;
     }
 
     @Transactional
@@ -31,7 +35,6 @@ public class AuthService {
         if (users.existsByUsername(dto.username())) {
             throw new UsernameAlreadyTakenException(dto.username());
         }
-        // przy wyścigu dwóch rejestracji zadziała UNIQUE w bazie -> 409 z handlera
         users.save(new AppUser(dto.username(), passwordEncoder.encode(dto.password())));
     }
 
@@ -39,5 +42,12 @@ public class AuthService {
         Authentication auth = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(dto.username(), dto.password()));
         return jwtService.issueToken(auth.getName());
+    }
+
+    @Transactional
+    public void logout(Jwt jwt) {
+        if (!revokedTokens.existsById(jwt.getId())) {
+            revokedTokens.save(new RevokedToken(jwt.getId(), jwt.getExpiresAt()));
+        }
     }
 }

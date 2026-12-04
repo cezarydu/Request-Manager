@@ -14,7 +14,7 @@ public class AppUser {
     private String username;
 
     @Column(nullable = false, length = 100)
-    private String password; // hash BCrypt
+    private String password;
 
     protected AppUser() {
     }
